@@ -5,11 +5,10 @@ interface Project {
   title: string;
   status: 'Done' | 'In Progress' | 'To Do' | 'In Review';
 }
-
 const mockTickets: Project[] = [
   { key: 'METOP-342', title: 'Training and Unassigned Resource Log Hours', status: 'Done' },
   { key: 'QK-37', title: 'QA-KeeperSecurity', status: 'In Progress' },
-  { key: 'LF-158', title: 'DEV-SentinelOne', status: 'To Do' },
+  { key: 'LF-158', title: 'Log Forge', status: 'To Do' },
 
 ];
 

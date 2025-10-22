@@ -18,11 +18,30 @@ interface LinkedIssue {
   key: string;
   summary: string;
   status?: string;
-  issuetype?: string;
+  issueType?: string;
   priority?: string;
   assignee?: string;
   created?: string;
   updated?: string;
+}
+
+interface WorklogEntry {
+  authorDisplayName: string;
+  updateAuthorDisplayName: string;
+  commentTexts: string[];
+  created: string;
+  updated: string;
+  started: string;
+  timeSpent: string;
+  id: string;
+  issueId: string;
+}
+
+interface WorklogData {
+  startAt: number;
+  maxResults: number;
+  total: number;
+  worklogs: WorklogEntry[];
 }
 
 interface TicketData {
@@ -58,29 +77,29 @@ const StatusBadge: React.FC<{ status: string | undefined | null }> = ({ status }
   );
 };
 
-// const PriorityBadge: React.FC<{ priority: string | undefined | null }> = ({ priority }) => {
-//   const getPriorityColor = (priority: string | undefined | null) => {
-//     if (!priority) return 'bg-gray-100 text-gray-800';
+const PriorityBadge: React.FC<{ priority: string | undefined | null }> = ({ priority }) => {
+  const getPriorityColor = (priority: string | undefined | null) => {
+    if (!priority) return 'bg-gray-100 text-gray-800';
     
-//     switch (priority.toLowerCase()) {
-//       case 'high':
-//       case 'critical':
-//         return 'bg-red-100 text-red-800';
-//       case 'medium':
-//         return 'bg-yellow-100 text-yellow-800';
-//       case 'low':
-//         return 'bg-green-100 text-green-800';
-//       default:
-//         return 'bg-gray-100 text-gray-800';
-//     }
-//   };
+    switch (priority.toLowerCase()) {
+      case 'high':
+      case 'critical':
+        return 'bg-red-100 text-red-800';
+      case 'medium':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'low':
+        return 'bg-green-100 text-green-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
 
-//   return (
-//     <span className={`px-2 py-1 rounded text-xs font-medium ${getPriorityColor(priority)}`}>
-//       {priority || 'Unknown'}
-//     </span>
-//   );
-// };
+  return (
+    <span className={`px-2 py-1 rounded text-xs font-medium ${getPriorityColor(priority)}`}>
+      {priority || 'Unknown'}
+    </span>
+  );
+};
 
 export default function TicketDetails() {
   const router = useRouter();
@@ -88,6 +107,9 @@ export default function TicketDetails() {
   const [ticketData, setTicketData] = useState<TicketData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedLinkedIssue, setExpandedLinkedIssue] = useState<string | null>(null);
+  const [worklogData, setWorklogData] = useState<Record<string, WorklogData>>({});
+  const [loadingWorklogs, setLoadingWorklogs] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!key) return;
@@ -124,6 +146,41 @@ export default function TicketDetails() {
 
     fetchTicketData();
   }, [key]);
+
+  const fetchWorklogs = async (issueKey: string) => {
+    if (worklogData[issueKey]) return; // Already fetched
+    
+    setLoadingWorklogs(prev => ({ ...prev, [issueKey]: true }));
+    
+    try {
+      // Calculate timestamps for last 30 days
+      const now = new Date();
+      const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+      
+      const startedAfter = Math.floor(thirtyDaysAgo.getTime());
+      const startedBefore = Math.floor(now.getTime());
+      
+      const response = await fetch(`/api/ticket/${issueKey}/worklog?startedAfter=${startedAfter}&startedBefore=${startedBefore}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch worklogs');
+      }
+      const data = await response.json();
+      setWorklogData(prev => ({ ...prev, [issueKey]: data }));
+    } catch (err) {
+      console.error('Error fetching worklogs:', err);
+    } finally {
+      setLoadingWorklogs(prev => ({ ...prev, [issueKey]: false }));
+    }
+  };
+
+  const toggleLinkedIssue = (issueKey: string) => {
+    if (expandedLinkedIssue === issueKey) {
+      setExpandedLinkedIssue(null);
+    } else {
+      setExpandedLinkedIssue(issueKey);
+      fetchWorklogs(issueKey);
+    }
+  };
 
   if (loading) {
     return (
@@ -234,30 +291,104 @@ export default function TicketDetails() {
               {linkedIssues.length > 0 ? (
                 <div className="space-y-4">
                   {linkedIssues.map((linkedIssue) => (
-                    <div key={linkedIssue.key} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-sm font-medium text-blue-600">{linkedIssue.key}</span>
-                          {/* <PriorityBadge priority={linkedIssue.priority} /> */} 
-                          <div className="flex items-center justify-between text-xs text-gray-500">
-                        {/* <span>{linkedIssue.issueType || 'Unknown Type'}</span> */}
-                        <span>
-                          {linkedIssue.issuetype}
-                        </span>
-                      </div>
-
+                    <div key={linkedIssue.key} className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div
+                      className="p-4 hover:bg-gray-50 transition-all duration-200 ease-in-out cursor-pointer linked-issue-hover"
+                      onClick={() => toggleLinkedIssue(linkedIssue.key)}
+                    >
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-sm font-medium text-blue-600">{linkedIssue.key}</span>
+                            <PriorityBadge priority={linkedIssue.priority} />
+                            <span className={`text-xs text-gray-500 transition-transform duration-300 ease-in-out ${
+                              expandedLinkedIssue === linkedIssue.key ? 'rotate-90' : 'rotate-0'
+                            }`}>
+                              ▶
+                            </span>
+                          </div>
+                          <StatusBadge status={linkedIssue.status} />
                         </div>
-                        <StatusBadge status={linkedIssue.status} />
+                        <p className="text-sm text-gray-900 mb-2">{linkedIssue.summary}</p>
+                        <div className="flex items-center justify-between text-xs text-gray-500">
+                          <span>{linkedIssue.issueType || 'Unknown Type'}</span>
+                          <span>
+                            {linkedIssue.updated 
+                              ? `Updated: ${new Date(linkedIssue.updated).toLocaleDateString()}`
+                              : 'No update date'
+                            }
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-sm text-gray-900 mb-2">{linkedIssue.summary}</p>
-                      <div className="flex items-center justify-between text-xs text-gray-500">
-                        {/* <span>{linkedIssue.issueType || 'Unknown Type'}</span> */}
-                        <span>
-                          {linkedIssue.updated 
-                            ? `Updated: ${new Date(linkedIssue.updated).toLocaleDateString()}`
-                            : 'No update date'
-                          }
-                        </span>
+                      
+                      {/* Worklog Dropdown */}
+                      <div 
+                        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                          expandedLinkedIssue === linkedIssue.key 
+                            ? 'max-h-screen opacity-100 worklog-dropdown-enter' 
+                            : 'max-h-0 opacity-0 worklog-dropdown-exit'
+                        }`}
+                      >
+                        <div className="border-t border-gray-200 bg-gray-50 p-4">
+                          <div className="flex items-center justify-between mb-3">
+                            <div>
+                              <h4 className="text-sm font-medium text-gray-700 transform transition-all duration-300 ease-in-out">
+                                Worklogs
+                              </h4>
+                              <p className="text-xs text-gray-500 mt-1">
+                                Last 30 days ({new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toLocaleDateString()} - {new Date().toLocaleDateString()})
+                              </p>
+                            </div>
+                            {worklogData[linkedIssue.key]?.worklogs?.length > 3 && (
+                              <span className="text-xs text-gray-600 worklog-count-badge px-2 py-1 rounded-full">
+                                {worklogData[linkedIssue.key].worklogs.length} entries
+                              </span>
+                            )}
+                          </div>
+                          {loadingWorklogs[linkedIssue.key] ? (
+                            <div className="flex items-center justify-center py-4">
+                              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                              <span className="ml-2 text-sm text-gray-600 loading-pulse">Loading worklogs...</span>
+                            </div>
+                          ) : worklogData[linkedIssue.key]?.worklogs?.length > 0 ? (
+                            <div className="worklog-scrollable worklog-smooth-scroll worklog-scroll-indicator">
+                              <div className="space-y-3 worklog-items-container">
+                                {worklogData[linkedIssue.key].worklogs.slice().reverse().map((worklog, index) => (
+                                <div 
+                                  key={worklog.id} 
+                                  className="bg-white rounded-lg p-3 border border-gray-200 transform transition-all duration-300 ease-in-out hover:shadow-md hover:-translate-y-1"
+                                  style={{
+                                    animationDelay: `${index * 100}ms`,
+                                    animation: expandedLinkedIssue === linkedIssue.key ? 'fadeInUp 0.3s ease-out forwards' : 'none'
+                                  }}
+                                >
+                                  <div className="flex items-start justify-between mb-2">
+                                    <div className="flex items-center space-x-2">
+                                      <span className="text-sm font-medium text-gray-900">{worklog.authorDisplayName}</span>
+                                      <span className="text-xs text-gray-500">•</span>
+                                      <span className="text-xs text-gray-500">{worklog.timeSpent}</span>
+                                    </div>
+                                    <span className="text-xs text-gray-500">
+                                      {new Date(worklog.started).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  {worklog.commentTexts.length > 0 && (
+                                    <div className="text-sm text-gray-700">
+                                      <p className="font-medium mb-1">Comments:</p>
+                                      <ul className="list-disc list-inside space-y-1">
+                                        {worklog.commentTexts.map((comment, index) => (
+                                          <li key={index} className="text-xs">{comment}</li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-gray-500 text-center py-4">No worklogs found</p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}

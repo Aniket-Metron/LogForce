@@ -24,3 +24,187 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Custom Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 1000px;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 1000px;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+    max-height: 0;
+  }
+}
+
+/* Smooth transitions for worklog dropdown */
+.worklog-dropdown-enter {
+  animation: slideDown 0.3s ease-out forwards;
+}
+
+.worklog-dropdown-exit {
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+/* Staggered animation for worklog items */
+.worklog-item-enter {
+  animation: fadeInUp 0.3s ease-out forwards;
+}
+
+/* Smooth hover effects */
+.linked-issue-hover {
+  transition: all 0.2s ease-in-out;
+}
+
+.linked-issue-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Arrow rotation animation */
+.arrow-rotate {
+  transition: transform 0.3s ease-in-out;
+}
+
+/* Loading animation improvements */
+.loading-pulse {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Custom Scrollbar Styles */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:active {
+  background: #64748b;
+}
+
+.scrollbar-thin::-webkit-scrollbar-corner {
+  background: #f1f5f9;
+}
+
+/* Worklog scrollable container */
+.worklog-scrollable {
+  max-height: 24rem; /* 384px */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+
+.worklog-scrollable::-webkit-scrollbar {
+  width: 6px;
+}
+
+.worklog-scrollable::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.worklog-scrollable::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.worklog-scrollable::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Smooth scrolling for worklog container */
+.worklog-smooth-scroll {
+  scroll-behavior: smooth;
+}
+
+/* Worklog item spacing with scroll */
+.worklog-items-container {
+  padding-right: 0.5rem; /* 8px */
+  margin-right: -0.5rem; /* Compensate for padding */
+}
+
+/* Worklog scroll indicator */
+.worklog-scroll-indicator {
+  position: relative;
+}
+
+.worklog-scroll-indicator::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: linear-gradient(transparent, rgba(249, 250, 251, 0.8));
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Worklog count badge */
+.worklog-count-badge {
+  background: linear-gradient(135deg, #e5e7eb, #d1d5db);
+  border: 1px solid #9ca3af;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Responsive worklog container */
+@media (max-width: 640px) {
+  .worklog-scrollable {
+    max-height: 20rem; /* 320px on mobile */
+  }
+}
